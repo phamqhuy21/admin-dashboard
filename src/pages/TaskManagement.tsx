@@ -14,6 +14,9 @@ import PageBreadCrumb from "../components/common/PageBreadCrumb";
 import PageMeta from "../components/common/PageMeta";
 import TaskColumn from "../components/task/TaskColumn";
 import TaskCard from "../components/task/TaskCard";
+import AddTaskModal from "../components/task/AddTaskModal";
+import AddListModal from "../components/task/AddListModal";
+import AddBoardModal from "../components/task/AddBoardModal";
 
 export interface Task {
   id: string;
@@ -36,6 +39,20 @@ export interface Column {
   color: string;
   tasks: Task[];
 }
+
+export interface Board {
+  id: string;
+  name: string;
+  description: string;
+}
+
+const initialBoards: Board[] = [
+  {
+    id: "board-1",
+    name: "My Trello board",
+    description: "Project management board",
+  },
+];
 
 const initialColumns: Column[] = [
   {
@@ -93,8 +110,16 @@ const initialColumns: Column[] = [
 ];
 
 export default function TaskManagement() {
+  const [boards, setBoards] = useState<Board[]>(initialBoards);
+  const [selectedBoardId, setSelectedBoardId] = useState<string>(
+    initialBoards[0].id
+  );
   const [columns, setColumns] = useState<Column[]>(initialColumns);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
+  const [isAddTaskModalOpen, setIsAddTaskModalOpen] = useState(false);
+  const [isAddListModalOpen, setIsAddListModalOpen] = useState(false);
+  const [isAddBoardModalOpen, setIsAddBoardModalOpen] = useState(false);
+  const [selectedColumnId, setSelectedColumnId] = useState<string>("");
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -169,14 +194,20 @@ export default function TaskManagement() {
     overId: string
   ) => {
     setColumns((prevColumns) => {
-      const newColumns = [...prevColumns];
+      const newColumns = prevColumns.map((col) => ({
+        ...col,
+        tasks: [...col.tasks],
+      }));
+
       const sourceCol = newColumns.find((col) => col.id === sourceColId);
       const destCol = newColumns.find((col) => col.id === destColId);
 
       if (!sourceCol || !destCol) return prevColumns;
 
-      // Remove task from source column
+      // Find and remove task from source column
       const taskIndex = sourceCol.tasks.findIndex((t) => t.id === taskId);
+      if (taskIndex === -1) return prevColumns;
+
       const [task] = sourceCol.tasks.splice(taskIndex, 1);
 
       // Add task to destination column
@@ -218,9 +249,46 @@ export default function TaskManagement() {
   };
 
   const handleAddCard = (columnId: string) => {
-    // Implement add card logic
-    console.log("Add card to column:", columnId);
+    setSelectedColumnId(columnId);
+    setIsAddTaskModalOpen(true);
   };
+
+  const handleAddTask = (task: Omit<Task, "id">) => {
+    const newTask: Task = {
+      ...task,
+      id: `task-${Date.now()}`,
+    };
+
+    setColumns((prevColumns) =>
+      prevColumns.map((col) =>
+        col.id === selectedColumnId
+          ? { ...col, tasks: [...col.tasks, newTask] }
+          : col
+      )
+    );
+  };
+
+  const handleAddList = (title: string, color: string) => {
+    const newColumn: Column = {
+      id: `col-${Date.now()}`,
+      title,
+      color,
+      tasks: [],
+    };
+    setColumns([...columns, newColumn]);
+  };
+
+  const handleAddBoard = (name: string, description: string) => {
+    const newBoard: Board = {
+      id: `board-${Date.now()}`,
+      name,
+      description,
+    };
+    setBoards([...boards, newBoard]);
+    setSelectedBoardId(newBoard.id);
+  };
+
+  const selectedBoard = boards.find((b) => b.id === selectedBoardId);
 
   return (
     <>
@@ -228,7 +296,37 @@ export default function TaskManagement() {
         title="Quản lý công việc | TailAdmin"
         description="Trang quản lý công việc kiểu Trello"
       />
-      <PageBreadCrumb pageTitle="Quản lý công việc" />
+
+      <div className="flex items-center justify-between mb-6">
+        <PageBreadCrumb pageTitle="Quản lý công việc" />
+
+        {/* Board Selector */}
+        <div className="flex items-center gap-3">
+          <select
+            value={selectedBoardId}
+            onChange={(e) => setSelectedBoardId(e.target.value)}
+            className="h-11 px-4 py-2.5 rounded-lg border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 text-sm font-medium"
+          >
+            {boards.map((board) => (
+              <option key={board.id} value={board.id}>
+                {board.name}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => setIsAddBoardModalOpen(true)}
+            className="px-4 py-2.5 text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+          >
+            + Tạo Board Mới
+          </button>
+        </div>
+      </div>
+      {/* 
+      {selectedBoard && (
+        <div className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+          {selectedBoard.description}
+        </div>
+      )} */}
 
       <div className="overflow-x-auto">
         <DndContext
@@ -248,7 +346,10 @@ export default function TaskManagement() {
 
             {/* Add another list button */}
             <div className="flex-shrink-0 w-[280px]">
-              <button className="w-full px-4 py-3 text-left text-sm text-white/80 bg-white/20 hover:bg-white/30 rounded-xl transition">
+              <button
+                onClick={() => setIsAddListModalOpen(true)}
+                className="w-full px-4 py-3 text-left text-sm text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/50 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition"
+              >
                 + Add another list
               </button>
             </div>
@@ -263,6 +364,24 @@ export default function TaskManagement() {
           </DragOverlay>
         </DndContext>
       </div>
+
+      {/* Modals */}
+      <AddTaskModal
+        isOpen={isAddTaskModalOpen}
+        onClose={() => setIsAddTaskModalOpen(false)}
+        onAdd={handleAddTask}
+        columnId={selectedColumnId}
+      />
+      <AddListModal
+        isOpen={isAddListModalOpen}
+        onClose={() => setIsAddListModalOpen(false)}
+        onAdd={handleAddList}
+      />
+      <AddBoardModal
+        isOpen={isAddBoardModalOpen}
+        onClose={() => setIsAddBoardModalOpen(false)}
+        onAdd={handleAddBoard}
+      />
     </>
   );
 }

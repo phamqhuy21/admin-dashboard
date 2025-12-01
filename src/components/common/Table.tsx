@@ -7,6 +7,7 @@ import {
   TableRow,
 } from "../ui/table";
 import Button from "../ui/button/Button";
+import { ArrowRightIcon } from "../../icons";
 
 export interface Column<T = any> {
   key: string;
@@ -107,7 +108,7 @@ export default function Table<T extends Record<string, any>>({
             className={`px-3 py-2 text-sm border rounded ${
               i === currentPage
                 ? "bg-brand-500 text-white border-brand-500"
-                : "border-gray-300 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/[0.03]"
+                : "border-gray-300 dark:text-white hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/[0.03]"
             }`}
           >
             {i}
@@ -150,8 +151,9 @@ export default function Table<T extends Record<string, any>>({
             variant="outline"
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={currentPage === 1}
+            className="rotate-180"
           >
-            Trước
+            <ArrowRightIcon />
           </Button>
           {renderPageNumbers()}
           <Button
@@ -160,7 +162,7 @@ export default function Table<T extends Record<string, any>>({
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage === totalPages}
           >
-            Sau
+            <ArrowRightIcon />
           </Button>
         </div>
       </div>

@@ -40,6 +40,11 @@ const navItems: NavItem[] = [
         path: "/task-management",
         pro: false,
       },
+      {
+        name: "Tạo Board Mới",
+        path: "/task-management?createBoard=true",
+        new: true,
+      },
     ],
   },
   {

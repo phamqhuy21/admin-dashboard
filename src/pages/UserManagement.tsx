@@ -5,6 +5,7 @@ import Filter, { FilterField } from "../components/common/Filter";
 import Table, { Column } from "../components/common/Table";
 import Badge from "../components/ui/badge/Badge";
 import Button from "../components/ui/button/Button";
+import AddUserModal from "../components/user/AddUserModal";
 
 interface User {
   id: number;
@@ -102,12 +103,14 @@ const mockUsers: User[] = [
 ];
 
 export default function UserManagement() {
+  const [users, setUsers] = useState<User[]>(mockUsers);
   const [filteredData, setFilteredData] = useState<User[]>(mockUsers);
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 5,
     total: mockUsers.length,
   });
+  const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
 
   // Filter fields configuration
   const filterFields: FilterField[] = [
@@ -264,7 +267,7 @@ export default function UserManagement() {
 
   // Filter handler
   const handleFilter = (filterData: Record<string, any>) => {
-    let filtered = [...mockUsers];
+    let filtered = [...users];
 
     if (filterData.name) {
       filtered = filtered.filter((user) =>
@@ -302,11 +305,11 @@ export default function UserManagement() {
 
   // Reset filter handler
   const handleReset = () => {
-    setFilteredData(mockUsers);
+    setFilteredData(users);
     setPagination({
       current: 1,
       pageSize: 5,
-      total: mockUsers.length,
+      total: users.length,
     });
   };
 
@@ -316,6 +319,29 @@ export default function UserManagement() {
       ...pagination,
       current: page,
       pageSize,
+    });
+  };
+
+  // Add user handler
+  const handleAddUser = (userData: {
+    name: string;
+    email: string;
+    role: string;
+    department: string;
+    status: "active" | "inactive" | "pending";
+  }) => {
+    const newUser: User = {
+      id: users.length + 1,
+      ...userData,
+      joinDate: new Date().toISOString().split("T")[0],
+      avatar: "/images/user/user-17.jpg",
+    };
+    const updatedUsers = [...users, newUser];
+    setUsers(updatedUsers);
+    setFilteredData(updatedUsers);
+    setPagination({
+      ...pagination,
+      total: updatedUsers.length,
     });
   };
 
@@ -342,7 +368,31 @@ export default function UserManagement() {
         title="Quản lý người dùng | TailAdmin"
         description="Trang quản lý người dùng"
       />
-      <PageBreadCrumb pageTitle="Quản lý người dùng" />
+
+      <div className="flex items-center justify-between mb-6">
+        <PageBreadCrumb pageTitle="Quản lý người dùng" />
+        <Button
+          color="brand"
+          onClick={() => setIsAddUserModalOpen(true)}
+          startIcon={
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+          }
+        >
+          Thêm Người Dùng
+        </Button>
+      </div>
 
       <div className="space-y-6">
         {/* Filter Section */}
@@ -363,6 +413,13 @@ export default function UserManagement() {
           }}
         />
       </div>
+
+      {/* Add User Modal */}
+      <AddUserModal
+        isOpen={isAddUserModalOpen}
+        onClose={() => setIsAddUserModalOpen(false)}
+        onAdd={handleAddUser}
+      />
     </>
   );
 }
